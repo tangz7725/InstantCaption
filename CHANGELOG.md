@@ -1,6 +1,6 @@
 # InstantCaption 0.1.0-beta.1
 
-First private beta for Apple Silicon and macOS 26+.
+First public beta for Apple Silicon and macOS 26+.
 
 - Live Chinese ↔ English, Japanese or Korean captions with a menu bar controller and scrollable overlay.
 - Local Metal inference, optional CPU mode and selective system audio capture.

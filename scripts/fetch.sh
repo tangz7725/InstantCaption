@@ -2,7 +2,7 @@
 set -euo pipefail
 mkdir -p .deps/comparison/bin .deps/ort .deps/llama-src Models
 fetch() {
-  [ -s "$2" ] || { curl --connect-timeout 20 -C - --speed-limit 10000 --speed-time 25 --retry 4 --retry-all-errors -fsSL "$1" -o "$2.part" && mv "$2.part" "$2"; }
+  [ -s "$2" ] || { curl -q --proto "=https" --proto-redir "=https" --connect-timeout 20 -C - --speed-limit 10000 --speed-time 25 --retry 4 --retry-all-errors -fsSL "$1" -o "$2.part" && mv "$2.part" "$2"; }
 }
 fetch https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/6c541cd9ceb0f6ae60efb2c29fb597a498203db1/LICENSE.txt .deps/comparison/Hy-MT2-LICENSE.txt
 fetch https://github.com/ggml-org/llama.cpp/releases/download/b13605/llama-b13605-bin-macos-arm64.tar.gz .deps/comparison/llama.tar.gz

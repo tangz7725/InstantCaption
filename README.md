@@ -1,6 +1,10 @@
 # InstantCaption · 即时字幕
 
-[简体中文](README.zh-CN.md) · [Releases](https://github.com/tangz7725/InstantCaption/releases)
+[简体中文](README.zh-CN.md) · [All releases](https://github.com/tangz7725/InstantCaption/releases)
+
+**[Download the Mac DMG · 17.8 MiB](https://github.com/tangz7725/InstantCaption/releases/download/v0.1.0-beta.1/InstantCaption-0.1.0-beta.1-arm64.dmg)** · [SHA-256](https://github.com/tangz7725/InstantCaption/releases/download/v0.1.0-beta.1/SHA256SUMS.txt) · [Beta notes](https://github.com/tangz7725/InstantCaption/releases/tag/v0.1.0-beta.1)
+
+v0.1.0-beta.1 · Apple Silicon · macOS 26+ · Chinese interface · Ad-hoc signed, not notarized. The 1.91 GB translation model is a separate download.
 
 Live bilingual subtitles for **Apple Silicon Macs running macOS 26 or later**. Translate Chinese ↔ English, Chinese ↔ Japanese or Chinese ↔ Korean while watching videos or attending meetings.
 

@@ -2,7 +2,9 @@
 
 适用于 Apple Silicon 和 macOS 26。支持中英、中日、中韩双向语音字幕。应用使用 Core Audio Tap、SpeechAnalyzer、Silero VAD 和 Hy-MT2 1.8B Q8_0。字幕翻译不需要 API 密钥或 Python 环境。
 
-[English](README.md) · [下载测试版](https://github.com/tangz7725/InstantCaption/releases)
+**[下载 Mac 安装包 · 17.8 MiB](https://github.com/tangz7725/InstantCaption/releases/download/v0.1.0-beta.1/InstantCaption-0.1.0-beta.1-arm64.dmg)** · [校验文件](https://github.com/tangz7725/InstantCaption/releases/download/v0.1.0-beta.1/SHA256SUMS.txt) · [Beta 说明](https://github.com/tangz7725/InstantCaption/releases/tag/v0.1.0-beta.1) · [English](README.md)
+
+v0.1.0-beta.1 · Apple Silicon · macOS 26 及以上 · 临时签名，未经 Apple 公证。首次使用需另行下载或导入 1.91 GB 翻译模型。
 
 ![双语字幕](docs/images/captions.png)
 
