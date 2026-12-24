@@ -1,0 +1,17 @@
+.deps/
+Models/
+.build/
+*.app/
+.DS_Store
+
+dist/
+*.dmg
+*.gguf
+*.part
+.env*
+*.p12
+*.p8
+*.pem
+*.key
+*.provisionprofile
+.publish/

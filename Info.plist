@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.tangz7725.InstantCaption</string>
+<key>CFBundleExecutable</key><string>Caption</string>
+<key>CFBundleIconFile</key><string>App.icns</string>
+<key>CFBundleName</key><string>即时字幕</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>LSUIElement</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>仅在开启字幕时获取播放声音，用于本机识别与翻译。不会保存录音。</string>
+</dict></plist>

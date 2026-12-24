@@ -1,0 +1,64 @@
+en	Let's put a pin in that and circle back after lunch.
+en	We don't need to roll back the deployment unless the error rate exceeds 2%.
+en	The budget was cut by $15,000, not to $15,000.
+en	We were supposed to ship it on Friday, but
+en	We were supposed to ship it on Friday, but the release has been pushed back a week.
+en	I'm not saying we should cancel the meeting.
+en	Could you walk me through the numbers?
+en	We have yet to rule out a hardware issue.
+ja	それはちょっと難しいかもしれませんね。
+ja	今週中に対応できないわけではありません。
+ja	予算は15万円から12万円に減りました。
+ja	金曜日までに対応する予定でしたが、
+ja	金曜日までに対応する予定でしたが、来週に持ち越しになりました。
+ja	先ほどの件、いったん持ち帰って検討させてください。
+ja	会議をキャンセルしないでください。予算は15000ドルです。
+ja	田中さんにはもうお伝えしてあります。
+ko	일단 내부적으로 검토해 보고 다시 말씀드리겠습니다.
+ko	회의를 취소하자는 뜻은 아닙니다.
+ko	예산은 만 오천 달러에서 만 이천 달러로 줄었습니다.
+ko	금요일까지 끝낼 예정이었는데
+ko	금요일까지 끝낼 예정이었는데 다음 주로 미뤄졌습니다.
+ko	화면을 공유해 주실 수 있을까요?
+ko	늦어도 모레 오전까지는 회신 부탁드립니다.
+ko	배포를 안 해도 된다는 말은 아니에요.
+en	Let's take this offline and get back to the team tomorrow.
+en	We're not quite there yet.
+en	Can you give us a heads-up before you go live?
+en	We're running five minutes behind, so I'll keep this brief.
+en	I'll let you get back to it.
+en	Sorry, you cut out for a second. Could you say that again?
+en	I didn't catch the last part of your question.
+en	We can live with that as long as it doesn't affect existing customers.
+en	Could you take the lead on this and loop me in?
+en	That sounds good in theory, but it doesn't scale.
+en	The rollout is on hold until we hear back from legal.
+en	Let's make sure we're all on the same page before we move on.
+en	The patch fixes the crash but doesn't address the underlying race condition.
+en	Don't merge the pull request until all the checks have passed.
+en	The API is backward compatible, except for the authentication endpoint.
+en	We cache the results so we don't have to hit the database on every request.
+en	We're seeing a spike in latency, not a drop in throughput.
+en	The issue only shows up when the app is running in the background.
+en	The build passed locally but failed in CI.
+en	Can we ship this behind a feature flag?
+en	We went from 3.5% to 4%, an increase of half a percentage point.
+en	Revenue was up 12% year over year but down 3% quarter over quarter.
+en	We need at least 15 people, but no more than 50.
+en	Please move the meeting up by two hours.
+en	The deadline is a week from this Friday.
+en	There are fewer than ten seats left, including the two we reserved.
+en	We didn't lose any data, but a few users had to sign in again.
+en	It's not that we can't do it. It's that we can't do it by Monday.
+en	What surprised me wasn't how fast it was, but how little power it used.
+en	Just because two things happen together doesn't mean one causes the other.
+en	You might think the hard part is getting started.
+en	It turns out the opposite is true.
+en	I used to think that more data always meant better results.
+en	That's where things get interesting.
+en	The more you try to control it, the less predictable it becomes.
+en	If you've ever tried to learn a language as an adult, you'll know what I mean.
+en	I wouldn't say that the experiment
+en	I wouldn't say that the experiment was a complete failure.
+en	The only reason we didn't cancel
+en	The only reason we didn't cancel was that the customer had already paid.
