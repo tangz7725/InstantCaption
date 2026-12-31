@@ -7,6 +7,7 @@ case "${TARGET_ARCH:-$(uname -m)}" in
     models=$deps
     licenses=$deps
     target=(-target x86_64-apple-macosx26.0)
+    cpu_link=-lggml-cpu.1
     output="${OUTPUT:-即时字幕-Intel.app}"
     ;;
   arm64)
@@ -15,6 +16,7 @@ case "${TARGET_ARCH:-$(uname -m)}" in
     models=Models
     licenses=$deps/comparison
     target=(-target arm64-apple-macosx26.0)
+    cpu_link=
     output="${OUTPUT:-即时字幕.app}"
     ;;
   *) echo "Unsupported target architecture" >&2; exit 1 ;;
@@ -46,7 +48,7 @@ if [[ "$deps" == .deps/intel ]]; then
   /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier io.github.tangz7725.InstantCaption.intel' "$app/Info.plist"
   /usr/libexec/PlistBuddy -c 'Set :CFBundleName 即时字幕-Intel' "$app/Info.plist"
 fi
-swiftc "${target[@]}" ${SWIFT_FLAGS:-} -swift-version 5 -O -whole-module-optimization -module-cache-path .deps/cache -import-objc-header Sources/Native.h Sources/*.swift "$stage/Native.o" -L "$app/Frameworks" -lllama.1 -lggml.1 -lggml-base.1 -lonnxruntime -lc++ -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o "$app/MacOS/Caption"
+swiftc "${target[@]}" ${SWIFT_FLAGS:-} -swift-version 5 -O -whole-module-optimization -module-cache-path .deps/cache -import-objc-header Sources/Native.h Sources/*.swift "$stage/Native.o" -L "$app/Frameworks" -lllama.1 -lggml.1 -lggml-base.1 $cpu_link -lonnxruntime -lc++ -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o "$app/MacOS/Caption"
 codesign -fs - "$stage/即时字幕.app"
 codesign --verify --deep --strict "$stage/即时字幕.app"
 if [ -e "$output" ]; then

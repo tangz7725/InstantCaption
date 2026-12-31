@@ -7,6 +7,10 @@
 #include <unordered_map>
 #include <vector>
 #include <llama.h>
+#if defined(__x86_64__)
+#include <chrono>
+#include <ggml-cpu.h>
+#endif
 #include <onnxruntime_cxx_api.h>
 
 static thread_local std::string error;
@@ -14,6 +18,14 @@ const char *mt_error() { return error.c_str(); }
 
 struct Translator {
   std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
+#if defined(__x86_64__)
+  // llama_context borrows this pool. Destroy the context before the pool.
+  std::unique_ptr<ggml_threadpool, decltype(&ggml_threadpool_free)> pool{nullptr, ggml_threadpool_free};
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point deadline = Clock::time_point::max();
+  Clock::time_point serialUntil{};
+  int parallelism = 1;
+#endif
   std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
   std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> greedy{nullptr, llama_sampler_free};
   std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch{nullptr, llama_batch_ext_free};
@@ -43,11 +55,28 @@ struct Translator {
     vocab = llama_model_get_vocab(model.get());
     auto cp = llama_context_default_params();
     cp.n_ctx = cp.n_batch = 2048;
+#if defined(__x86_64__)
+    // Limit scratch space without changing the context or the output limit.
+    cp.n_ubatch = 64;
+    parallelism = threads;
+    auto params = ggml_threadpool_params_default(threads);
+    params.poll = 0;
+    pool.reset(ggml_threadpool_new(&params));
+    if (!pool) throw std::runtime_error("无法创建 CPU 线程池");
+    cp.abort_callback = [](void *data) {
+      auto *self = static_cast<Translator *>(data);
+      return self->deadline != Clock::time_point::max() && Clock::now() >= self->deadline;
+    };
+    cp.abort_callback_data = this;
+#endif
     cp.n_threads = cp.n_threads_batch = threads;
     cp.offload_kqv = cp.op_offload = gpu;
     ctx.reset(llama_init_from_model(model.get(), cp));
     greedy.reset(llama_sampler_init_greedy());
     if (!ctx || !greedy) throw std::runtime_error("llama.cpp 初始化失败");
+#if defined(__x86_64__)
+    llama_attach_threadpool(ctx.get(), pool.get(), nullptr);
+#endif
     batch.reset(llama_batch_ext_init(ctx.get()));
     if (!batch) throw std::runtime_error("无法初始化解码缓冲");
     auto makePrefix = [&](const char *instruction) {
@@ -63,7 +92,30 @@ struct Translator {
     suffix = encode("<｜hy_Assistant｜>", true);
   }
 
-  const char *translate(const char *lang, const char *text) {
+#if defined(__x86_64__)
+  // A descheduled worker can stall the other workers at every graph barrier.
+  // Only retry a single microbatch: llama.cpp rolls that batch back on abort.
+  int decode(size_t count) {
+    const bool guarded = llama_n_threads(ctx.get()) > 1 && count <= llama_n_ubatch(ctx.get());
+    if (guarded) {
+      deadline = Clock::now() + std::chrono::milliseconds(350 + 40 * count);
+    }
+    int status = llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get());
+    deadline = Clock::time_point::max();
+    if (guarded && status == 2) {
+      serialUntil = Clock::now() + std::chrono::seconds(30);
+      llama_set_n_threads(ctx.get(), 1, 1);
+      status = llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get());
+    }
+    return status;
+  }
+#endif
+
+  const char *translate(const char *lang, const char *text, bool (*cancelled)() = nullptr) {
+#if defined(__x86_64__)
+    const int workers = Clock::now() < serialUntil ? 1 : parallelism;
+    if (llama_n_threads(ctx.get()) != workers) llama_set_n_threads(ctx.get(), workers, workers);
+#endif
     // Only cache the fixed instruction. Never interpret speech as control tokens.
     const std::string key = (lang && prefixes.count(lang)) ? lang : "zh";
     const auto &prefix = prefixes.at(key);
@@ -83,6 +135,9 @@ struct Translator {
     llama_pos pos = llama_memory_seq_pos_max(mem, 0) + 1;
     result.clear();
     for (size_t i = 0; i < limit; ++i) {
+#if defined(__x86_64__)
+      if (cancelled && cancelled()) throw std::runtime_error("字幕已更新");
+#endif
       llama_batch_ext_clear(batch.get());
       int idx = -1;
       for (auto id : tokens) {
@@ -92,7 +147,11 @@ struct Translator {
         ++pos;
       }
       if (!llama_batch_ext_set_output_logits(batch.get(), idx, true) ||
+#if defined(__x86_64__)
+          decode(tokens.size()) != 0) {
+#else
           llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
+#endif
         llama_memory_clear(mem, false);
         cached_target.clear();
         throw std::runtime_error("llama.cpp 解码失败");
@@ -125,6 +184,16 @@ const char *mt_translate(void *model, const char *lang, const char *text) {
     return nullptr;
   }
 }
+#if defined(__x86_64__)
+const char *mt_translate_cancellable(void *model, const char *lang, const char *text, bool (*cancelled)()) {
+  try {
+    return static_cast<Translator *>(model)->translate(lang, text, cancelled);
+  } catch (const std::exception &e) {
+    error = e.what();
+    return nullptr;
+  }
+}
+#endif
 void mt_close(void *m) { delete static_cast<Translator *>(m); }
 
 // Silero 16 kHz: carry a 64-sample context and recurrent state across

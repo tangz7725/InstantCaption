@@ -125,6 +125,10 @@ struct FollowTracker {
   private var draft: Line?
   private var finals = [Line]()
   private var preview: Line?
+  #if arch(x86_64)
+  private var translationTask: Task<Void, Never>?
+  private var pendingDraft: (id: Int, source: String)?
+  #endif
   private var working = false
   private var running = true
   private var serial = 0, revision = 0
@@ -149,6 +153,9 @@ struct FollowTracker {
   }
   func stop() {
     running = false
+    #if arch(x86_64)
+    translationTask?.cancel()
+    #endif
     busy = false
     timer?.cancel()
     draft = nil
@@ -176,6 +183,14 @@ struct FollowTracker {
     if final {
       timer?.cancel()
       draft = nil
+      #if arch(x86_64)
+      // A revised final should not wait for a draft that will be discarded.
+      // Keep useful work for an unchanged part or a matching complete draft.
+      if let pendingDraft, pendingDraft.id == line.id,
+        pendingDraft.source != line.source, !Self.parts(line.source).contains(pendingDraft.source) {
+        translationTask?.cancel()
+      }
+      #endif
       finals.append(line)
       pump()
     } else {
@@ -251,6 +266,10 @@ struct FollowTracker {
         result += known
         continue
       }
+      #if arch(x86_64)
+      try Task.checkCancellation()
+      if !item.final { pendingDraft = (item.id, part) }
+      #endif
       let value = try await engine.translate(part, language, to: target)
       guard running else { return "" }
       if let c = part.last, "。！？!?.".contains(c), (sentences[item.id]?.count ?? 0) < 32 {
@@ -282,8 +301,12 @@ struct FollowTracker {
     }
     working = true
     busy = true
-    Task {
+    let work = Task {
       defer {
+        #if arch(x86_64)
+        translationTask = nil
+        pendingDraft = nil
+        #endif
         working = false
         pump()
       }
@@ -306,10 +329,19 @@ struct FollowTracker {
           if draft?.revision == item.revision { display(item) }
         }
       } catch {
+        #if arch(x86_64)
+        if Task.isCancelled { return }
+        #endif
         sentences[item.id] = nil
         translated[item.id] = nil
         if running { failed(error.localizedDescription) }
       }
     }
+    #if arch(x86_64)
+    translationTask = work
+    if !item.final { pendingDraft = (item.id, item.source) }
+    #else
+    _ = work
+    #endif
   }
 }

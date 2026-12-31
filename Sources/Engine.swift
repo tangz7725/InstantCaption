@@ -5,7 +5,16 @@ let modelRoot = Bundle.main.resourceURL!.appendingPathComponent("Models")
 
 final class Translator {
   private let handle: UnsafeMutableRawPointer
-  init(gpu: Bool = false, threads: Int32 = 4) throws {
+  #if arch(x86_64)
+  // Reserve capacity for the recognizer. Avoid four-way spin barriers on small VMs.
+  static var workerCount: Int32 {
+    let cpus = ProcessInfo.processInfo.activeProcessorCount
+    return Int32(cpus <= 4 ? max(1, cpus / 2) : min(6, cpus - 2))
+  }
+  #else
+  static let workerCount: Int32 = 4
+  #endif
+  init(gpu: Bool = false, threads: Int32 = Translator.workerCount) throws {
     try ModelStore.validate(ModelStore.file)
     #if arch(x86_64)
     let useGPU: Int32 = 0
@@ -17,7 +26,14 @@ final class Translator {
     handle = h
   }
   func translate(_ text: String, _ language: Language, to target: Language = .zh) throws -> String {
-    guard let output = mt_translate(handle, target.rawValue, text) else {
+    #if arch(x86_64)
+    try Task.checkCancellation()
+    let value = mt_translate_cancellable(handle, target.rawValue, text) { Task.isCancelled }
+    try Task.checkCancellation()
+    #else
+    let value = mt_translate(handle, target.rawValue, text)
+    #endif
+    guard let output = value else {
       throw Problem(String(cString: mt_error()))
     }
     let raw = String(cString: output).trimmingCharacters(in: .whitespacesAndNewlines)

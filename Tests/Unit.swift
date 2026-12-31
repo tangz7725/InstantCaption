@@ -12,6 +12,21 @@ actor Fake: TranslationEngine {
   }
 }
 
+#if arch(x86_64)
+actor SlowDraft: TranslationEngine {
+  private(set) var started = false
+  private(set) var cancelled = false
+  func translate(_ text: String, _ language: Language, to target: Language) async throws -> String {
+    if text == "draft." {
+      started = true
+      do { try await Task.sleep(for: .seconds(2)) }
+      catch { cancelled = Task.isCancelled; throw error }
+    }
+    return "译" + text
+  }
+}
+#endif
+
 @main struct Unit {
   static func ring() {
     let buffer = AudioRing()
@@ -31,6 +46,23 @@ actor Fake: TranslationEngine {
   }
   @MainActor static func main() async throws {
     ring()
+    #if arch(x86_64)
+    let slow = SlowDraft()
+    var delivered = [String]()
+    let stream = Subtitles(.en, slow) { if !$0.target.isEmpty { delivered.append($0.target) } }
+    stream.failed = { _ in preconditionFailure("cancellation is not a translation error") }
+    stream.update("draft.", start: 0, end: 0.3, final: false)
+    for _ in 0..<200 {
+      if await slow.started { break }
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    stream.update("revised.", start: 0, end: 0.6, final: true)
+    stream.update("next.", start: 0.6, end: 1.2, final: true)
+    while stream.busy { try await Task.sleep(for: .milliseconds(5)) }
+    let wasCancelled = await slow.cancelled
+    precondition(wasCancelled && delivered == ["译revised.", "译next."])
+    print("PASS revised final cancels draft without dropping ordered finals")
+    #endif
     let webkit = SoundSource.resolveSource(
       path:
         "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",

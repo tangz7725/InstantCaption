@@ -11,18 +11,19 @@ concurrency:
 jobs:
   intel:
     runs-on: macos-26-intel
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify native Intel host and toolchain
         run: |
           sw_vers
           test "$(sw_vers -productVersion | cut -d. -f1)" = 26
           test "$(uname -m)" = x86_64
           test "$(sysctl -in sysctl.proc_translated || true)" != 1
-          sysctl machdep.cpu.brand_string machdep.cpu.leaf7_features
+          sysctl hw.logicalcpu hw.physicalcpu machdep.cpu.brand_string machdep.cpu.leaf7_features
           swiftc --version
           cmake --version
       - name: Unit tests
@@ -37,6 +38,10 @@ jobs:
             'https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/6c541cd9ceb0f6ae60efb2c29fb597a498203db1/Hy-MT2-1.8B-Q4_K_M.gguf' \
             -o "$models/Hy-MT2-1.8B-Q4_K_M.gguf"
           bash scripts/test-intel.sh
+      - name: Verify retry and cancellation with real model
+        run: bash scripts/test-intel-recovery.sh
+      - name: Compare with 884bf8e on the same Intel runner
+        run: bash scripts/compare-intel.sh
       - name: Inspect dictation locales on the VM
         run: |
           swiftc -module-cache-path .deps/cache Sources/Assets.swift Tests/IntelSpeech.swift -o .build/speech
@@ -45,7 +50,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify Apple Silicon build and unit tests
