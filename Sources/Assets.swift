@@ -1,6 +1,12 @@
 import Foundation
 import Speech
 
+#if arch(x86_64)
+typealias CaptionTranscriber = DictationTranscriber
+#else
+typealias CaptionTranscriber = SpeechTranscriber
+#endif
+
 enum Language: String, CaseIterable, Identifiable {
   case en, ja, ko, zh
   static let foreignCases: [Language] = [.en, .ja, .ko]
@@ -15,16 +21,22 @@ enum Language: String, CaseIterable, Identifiable {
     case .zh: "我们需要在星期五之前完成这个项目。"
     }
   }
-  func speech() async throws -> SpeechTranscriber {
+  func speech() async throws -> CaptionTranscriber {
     guard
-      let supported = await SpeechTranscriber.supportedLocale(
+      let supported = await CaptionTranscriber.supportedLocale(
         equivalentTo: Locale(identifier: locale))
     else {
       throw Problem("系统未提供\(name)语音模型")
     }
+    #if arch(x86_64)
+    let module = DictationTranscriber(
+      locale: supported, contentHints: [], transcriptionOptions: [.punctuation],
+      reportingOptions: [.volatileResults, .frequentFinalization], attributeOptions: [.audioTimeRange])
+    #else
     let module = SpeechTranscriber(
       locale: supported, transcriptionOptions: [],
       reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
+    #endif
     if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
       try await request.downloadAndInstall()
     }

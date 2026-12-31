@@ -1,0 +1,60 @@
+name: Intel macOS 26
+on:
+  push:
+    branches: [feature/intel-macos26]
+permissions:
+  contents: read
+concurrency:
+  group: intel26-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intel:
+    runs-on: macos-26-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify native Intel host and toolchain
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          test "$(uname -m)" = x86_64
+          test "$(sysctl -in sysctl.proc_translated || true)" != 1
+          sysctl machdep.cpu.brand_string machdep.cpu.leaf7_features
+          swiftc --version
+          cmake --version
+      - name: Unit tests
+        run: bash scripts/unit.sh
+      - name: Build CPU libraries and Intel app
+        run: bash scripts/setup.sh
+      - name: Check bundle and run Silero and six translation directions
+        run: |
+          models="$HOME/Library/Application Support/InstantCaption-Intel/Models"
+          mkdir -p "$models"
+          curl -q -fLsS --proto '=https' --connect-timeout 30 --retry 4 --retry-all-errors \
+            'https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/6c541cd9ceb0f6ae60efb2c29fb597a498203db1/Hy-MT2-1.8B-Q4_K_M.gguf' \
+            -o "$models/Hy-MT2-1.8B-Q4_K_M.gguf"
+          bash scripts/test-intel.sh
+      - name: Inspect dictation locales on the VM
+        run: |
+          swiftc -module-cache-path .deps/cache Sources/Assets.swift Tests/IntelSpeech.swift -o .build/speech
+          .build/speech
+  arm-regression:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Apple Silicon build and unit tests
+        run: |
+          test "$(uname -m)" = arm64
+          bash scripts/unit.sh
+          bash scripts/fetch.sh
+          bash scripts/build.sh
+          app=即时字幕.app/Contents
+          test "$(lipo -archs "$app/MacOS/Caption")" = arm64
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.tangz7725.InstantCaption
+          test -f "$app/Frameworks/libggml-metal.1.dylib"

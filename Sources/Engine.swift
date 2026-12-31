@@ -7,7 +7,12 @@ final class Translator {
   private let handle: UnsafeMutableRawPointer
   init(gpu: Bool = false, threads: Int32 = 4) throws {
     try ModelStore.validate(ModelStore.file)
-    guard let h = mt_open(ModelStore.file.path, gpu ? 1 : 0, threads)
+    #if arch(x86_64)
+    let useGPU: Int32 = 0
+    #else
+    let useGPU: Int32 = gpu ? 1 : 0
+    #endif
+    guard let h = mt_open(ModelStore.file.path, useGPU, threads)
     else { throw Problem(String(cString: mt_error())) }
     handle = h
   }
@@ -31,7 +36,11 @@ actor LocalEngine: TranslationEngine {
     translator = nil
   }
 
+  #if arch(x86_64)
+  private var gpu = false
+  #else
   private var gpu = !UserDefaults.standard.bool(forKey: "cpuOnly")
+  #endif
   func translate(_ text: String, _ language: Language, to target: Language = .zh) throws -> String {
     guard !closed else { throw CancellationError() }
     do {

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[[ "${TARGET_ARCH:-$(uname -m)}" == arm64 ]] || { echo "This release script is arm64 only" >&2; exit 1; }
 version=${1:-0.1.0-beta.1}
 base=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ && "${version%%-*}" == "$base" ]] || { echo "Check version in Info.plist"; exit 1; }

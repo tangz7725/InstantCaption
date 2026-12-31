@@ -748,8 +748,12 @@ struct Controls: View {
       HStack {
         Toggle("鼠标穿透", isOn: $pass).font(.caption).onChange(of: pass) { state.pass(pass) }
         Spacer()
+        #if arch(x86_64)
+        Text("Intel · 仅用 CPU").font(.caption).foregroundStyle(.secondary)
+        #else
         Toggle("仅用 CPU", isOn: $cpu).font(.caption).onChange(of: cpu) { state.changeDevice() }
           .help("仅使用 CPU 运行本地翻译")
+        #endif
       }
       Divider().opacity(0.5)
       HStack(spacing: 12) {

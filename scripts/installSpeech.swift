@@ -9,6 +9,6 @@ import Speech
           language.name, await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [m]) as Any)
       } catch { print(language.name, error) }
     }
-    print(await SpeechTranscriber.installedLocales)
+    print(await CaptionTranscriber.installedLocales)
   }
 }
