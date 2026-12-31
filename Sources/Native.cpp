@@ -23,7 +23,7 @@ struct Translator {
   std::unique_ptr<ggml_threadpool, decltype(&ggml_threadpool_free)> pool{nullptr, ggml_threadpool_free};
   using Clock = std::chrono::steady_clock;
   Clock::time_point deadline = Clock::time_point::max();
-  Clock::time_point serialUntil{};
+  int reducedSteps = 0;
   int parallelism = 1;
 #endif
   std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
@@ -96,15 +96,24 @@ struct Translator {
   // A descheduled worker can stall the other workers at every graph barrier.
   // Only retry a single microbatch: llama.cpp rolls that batch back on abort.
   int decode(size_t count) {
+    // Limit reduced concurrency to eight steps of this request. A long draft
+    // must not force the next final sentence to run on one thread.
+    if (reducedSteps > 0 && --reducedSteps == 0) {
+      llama_set_n_threads(ctx.get(), parallelism, parallelism);
+    }
     const bool guarded = llama_n_threads(ctx.get()) > 1 && count <= llama_n_ubatch(ctx.get());
     if (guarded) {
-      deadline = Clock::now() + std::chrono::milliseconds(350 + 40 * count);
+      // Prompt processing has much more work than a one-token decode.
+      const auto budgetMs = count == 1 ? 400 : 800 + 65 * count;
+      deadline = Clock::now() + std::chrono::milliseconds(budgetMs);
     }
     int status = llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get());
     deadline = Clock::time_point::max();
     if (guarded && status == 2) {
-      serialUntil = Clock::now() + std::chrono::seconds(30);
-      llama_set_n_threads(ctx.get(), 1, 1);
+      const int current = llama_n_threads(ctx.get());
+      const int workers = current > 4 ? current - 2 : current - 1;
+      reducedSteps = 8;
+      llama_set_n_threads(ctx.get(), workers, workers);
       status = llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get());
     }
     return status;
@@ -113,8 +122,10 @@ struct Translator {
 
   const char *translate(const char *lang, const char *text, bool (*cancelled)() = nullptr) {
 #if defined(__x86_64__)
-    const int workers = Clock::now() < serialUntil ? 1 : parallelism;
-    if (llama_n_threads(ctx.get()) != workers) llama_set_n_threads(ctx.get(), workers, workers);
+    if (reducedSteps > 0) {
+      reducedSteps = 0;
+      llama_set_n_threads(ctx.get(), parallelism, parallelism);
+    }
 #endif
     // Only cache the fixed instruction. Never interpret speech as control tokens.
     const std::string key = (lang && prefixes.count(lang)) ? lang : "zh";

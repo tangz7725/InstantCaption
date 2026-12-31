@@ -26,6 +26,7 @@ run_case() {
   "$2/Contents/MacOS/Caption" --benchmark --cases Tests/Translation/intel-short.tsv \
     > "$out/$1.tsv" 2> "$out/$1.log" || { tail -30 "$out/$1.log"; return 1; }
   cat "$out/$1.tsv"
+  echo "Batch retries: $(grep -c 'decode: removing memory module entries' "$out/$1.log" || true)"
   echo "Serial fallbacks: $(grep -c 'set_n_threads: n_threads = 1,' "$out/$1.log" || true)"
 }
 run_case before1 "$before"

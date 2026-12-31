@@ -9,7 +9,7 @@ final class Translator {
   // Reserve capacity for the recognizer. Avoid four-way spin barriers on small VMs.
   static var workerCount: Int32 {
     let cpus = ProcessInfo.processInfo.activeProcessorCount
-    return Int32(cpus <= 4 ? max(1, cpus / 2) : min(6, cpus - 2))
+    return Int32(cpus <= 4 ? max(1, cpus - 1) : min(6, cpus - 2))
   }
   #else
   static let workerCount: Int32 = 4
